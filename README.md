@@ -17,6 +17,11 @@ value-history for the dashboard.
 - **Live trading** from the CLI. Loads a Bittensor wallet on disk,
   prompts for the coldkey password on stdin, submits `add_stake` /
   `unstake` extrinsics. Keys never enter the server process.
+- **Copy trading.** Point a portfolio at any coldkey from OpenTaoAPI's
+  trader leaderboard and the runner mirrors their on-chain stake events:
+  buys scaled to your size, sells matched to the fraction of the
+  position they exited. Risk caps and the per-hotkey rate limit still
+  apply to your side.
 - **Pluggable strategies.** Drop a Python file anywhere, decorate the
   class with `@register_strategy("name")`, point
   `OPENTAO_EXTERNAL_STRATEGIES` at it. The runner picks it up alongside
@@ -62,6 +67,37 @@ curl -X POST http://localhost:8009/api/v1/paper/portfolios \
 
 Then visit `http://localhost:8009/paper/1` to see the equity curve,
 positions, trades, and stats.
+
+## Copy trading
+
+Find a trader worth following on OpenTaoAPI's `/traders` leaderboard
+(ranked by P&L computed from actual on-chain fills), then create a
+portfolio that mirrors them:
+
+```bash
+curl -X POST http://localhost:8009/api/v1/paper/portfolios \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "copy-whale",
+    "initial_capital_tao": 100,
+    "copy_coldkey": "5F...theirs",
+    "copy_scale": 0.10,
+    "poll_interval_seconds": 60
+  }'
+```
+
+When they buy a subnet with X TAO, you buy `X * copy_scale`, capped by
+your risk settings. When they sell 40% of a position, you sell 40% of
+yours. The resume point persists, so a restart never replays old trades.
+
+Know what copying can and cannot do. Events are visible only after the
+block executes, and Bittensor randomizes intra-block ordering, so you
+always pay a later price than the leader; the bet is that their entries
+precede further drift. Traders whose edge is latency cannot be copied:
+an arb bot that buys and sells in the same block will leave your mirror
+holding the buy while the rate limit blocks the matching sell. Check a
+leader's hold pattern on the leaderboard before following them, and
+paper-trade the copy for a couple of weeks before going live.
 
 ## Live trading
 

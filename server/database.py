@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS paper_portfolios (
     free_tao REAL,
     peak_value REAL,
     hotkey_cooldowns_json TEXT,
-    last_cycle_at TEXT
+    last_cycle_at TEXT,
+    -- Copy trading resume point: highest leader block already mirrored.
+    last_copied_block INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS paper_positions (
@@ -101,8 +103,27 @@ class Database:
         self._db = await aiosqlite.connect(self._path)
         self._db.row_factory = aiosqlite.Row
         await self._db.executescript(SCHEMA)
+        await self._migrate_in_place()
         await self._db.commit()
         logger.info("Trader database ready at %s", self._path)
+
+    async def _migrate_in_place(self):
+        """Idempotent column adds for databases created before later
+        schema changes."""
+        migrations = [
+            ("paper_portfolios", "last_copied_block", "INTEGER NOT NULL DEFAULT 0"),
+        ]
+        for table, column, dtype in migrations:
+            cursor = await self._db.execute(f"PRAGMA table_info({table})")
+            cols = [r[1] for r in await cursor.fetchall()]
+            if column not in cols:
+                try:
+                    await self._db.execute(
+                        f"ALTER TABLE {table} ADD COLUMN {column} {dtype}"
+                    )
+                    logger.info("Migrated: added %s.%s", table, column)
+                except aiosqlite.OperationalError as e:
+                    logger.warning("Migration skip %s.%s: %s", table, column, e)
 
     async def shutdown(self):
         if self._db:
@@ -163,16 +184,28 @@ class Database:
         free_tao: float,
         hotkey_cooldowns: dict,
         last_cycle_at: str,
+        last_copied_block: int | None = None,
     ) -> None:
         cooldowns_json = json.dumps({str(k): int(v) for k, v in hotkey_cooldowns.items()})
         async with self._write_lock:
-            await self._db.execute(
-                """UPDATE paper_portfolios
-                   SET free_tao = ?, peak_value = ?,
-                       hotkey_cooldowns_json = ?, last_cycle_at = ?
-                   WHERE id = ?""",
-                (free_tao, peak_value, cooldowns_json, last_cycle_at, portfolio_id),
-            )
+            if last_copied_block is not None:
+                await self._db.execute(
+                    """UPDATE paper_portfolios
+                       SET free_tao = ?, peak_value = ?,
+                           hotkey_cooldowns_json = ?, last_cycle_at = ?,
+                           last_copied_block = ?
+                       WHERE id = ?""",
+                    (free_tao, peak_value, cooldowns_json, last_cycle_at,
+                     last_copied_block, portfolio_id),
+                )
+            else:
+                await self._db.execute(
+                    """UPDATE paper_portfolios
+                       SET free_tao = ?, peak_value = ?,
+                           hotkey_cooldowns_json = ?, last_cycle_at = ?
+                       WHERE id = ?""",
+                    (free_tao, peak_value, cooldowns_json, last_cycle_at, portfolio_id),
+                )
             await self._db.commit()
 
     async def set_paper_portfolio_active(

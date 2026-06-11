@@ -179,6 +179,19 @@ class OpenTaoAPIClient:
             logger.exception("get_subnet_info(%d) failed", netuid)
             return None
 
+    async def get_trader_events(
+        self, coldkey: str, since_block: int = 0, limit: int = 200
+    ) -> list[dict]:
+        """Block-ascending stake events for one coldkey, annotated with
+        position_alpha_after and fraction_of_position. Powers copy
+        trading."""
+        r = await self._client.get(
+            f"{self.base_url}/api/v1/traders/{coldkey}/events",
+            params={"since_block": since_block, "limit": limit},
+        )
+        r.raise_for_status()
+        return r.json()
+
     async def is_stale(self) -> tuple[bool, str]:
         """Reflect /health's stale flag. If the API's snapshot poller is
         behind, our trading buffer is also stale."""

@@ -100,17 +100,28 @@ class PortfolioTracker:
         snapshot: Snapshot,
         reason: str,
         strategy: StrategyName,
+        fraction: float = 1.0,
     ):
+        """Sell ``fraction`` of the position (default: all of it).
+        Partial sells keep the position open with cost basis reduced
+        proportionally; copy trading uses this to mirror a leader's
+        partial exits."""
         from .models import Trade
 
         position = self.positions.get(netuid)
         if position is None:
             return None
-        result = sell_alpha(position.alpha_amount, snapshot.tao_in, snapshot.alpha_in)
-        tao_received = result["tao_received"]
+        fraction = max(0.0, min(1.0, fraction))
+        alpha_to_sell = position.alpha_amount * fraction
+        if alpha_to_sell <= 0:
+            return None
 
-        pnl_tao = tao_received - position.tao_invested
-        pnl_pct = pnl_tao / position.tao_invested if position.tao_invested > 0 else 0.0
+        result = sell_alpha(alpha_to_sell, snapshot.tao_in, snapshot.alpha_in)
+        tao_received = result["tao_received"]
+        cost_sold = position.tao_invested * fraction
+
+        pnl_tao = tao_received - cost_sold
+        pnl_pct = pnl_tao / cost_sold if cost_sold > 0 else 0.0
         hold_hours = position.hold_duration_hours(snapshot.timestamp)
 
         trade = Trade(
@@ -121,7 +132,7 @@ class PortfolioTracker:
             direction=Direction.SELL,
             strategy=strategy,
             tao_amount=tao_received,
-            alpha_amount=position.alpha_amount,
+            alpha_amount=alpha_to_sell,
             spot_price=result["spot_price"],
             effective_price=result["effective_price"],
             slippage_pct=result["slippage_pct"],
@@ -135,7 +146,11 @@ class PortfolioTracker:
         )
 
         self.free_tao += tao_received
-        del self.positions[netuid]
+        if fraction >= 0.9999:
+            del self.positions[netuid]
+        else:
+            position.alpha_amount -= alpha_to_sell
+            position.tao_invested -= cost_sold
         self.trades.append(trade)
         self._mark_hotkey_used(position.hotkey_id, snapshot.block)
         return trade

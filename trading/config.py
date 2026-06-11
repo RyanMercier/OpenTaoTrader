@@ -72,6 +72,15 @@ class TradingConfig:
     # OPENTAO_EXTERNAL_STRATEGIES env var; the runner will OR them.
     external_strategy_paths: list[str] = field(default_factory=list)
 
+    # === Copy trading ===
+    # When copy_coldkey is set the runner mirrors that coldkey's on-chain
+    # stake events (from OpenTaoAPI's /traders/{coldkey}/events feed)
+    # instead of running signal strategies. Buys are sized at copy_scale
+    # times the leader's TAO amount, capped by the risk manager; sells
+    # mirror the fraction of the position the leader exited.
+    copy_coldkey: str = ""
+    copy_scale: float = 0.10
+
     # === Paper Trading ===
     paper_poll_interval_seconds: int = 1800
     # Strategies enabled for this paper portfolio. Names must exist in the

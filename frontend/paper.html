@@ -439,6 +439,12 @@ async function renderIndex() {
           <label>Reserve<input type="number" name="reserve_pct" value="0.20" step="0.01" min="0" max="0.95"></label>
           <label>Hotkeys<input type="number" name="num_hotkeys" value="1" min="1" max="64"></label>
         </div>
+        <div class="cf-row">
+          <label>Copy coldkey (optional, overrides strategies)
+            <input type="text" name="copy_coldkey" placeholder="5F... from the Traders leaderboard" style="min-width:420px">
+          </label>
+          <label>Copy scale<input type="number" name="copy_scale" value="0.10" step="0.05" min="0.01" max="10"></label>
+        </div>
         <div class="strategies-picker">${stratHtml || '<span class="dim">No strategies registered</span>'}</div>
         <div class="create-actions">
           <button type="submit" class="btn btn-primary">Create portfolio</button>
@@ -500,6 +506,10 @@ async function onCreatePortfolio(ev) {
     num_hotkeys: parseInt(data.num_hotkeys, 10),
     strategies,
   };
+  if (data.copy_coldkey && data.copy_coldkey.trim()) {
+    body.copy_coldkey = data.copy_coldkey.trim();
+    body.copy_scale = parseFloat(data.copy_scale) || 0.10;
+  }
   const msg = $('#createMsg');
   msg.className = 'create-msg';
   msg.textContent = '';
@@ -572,7 +582,9 @@ async function renderDetail(pid) {
       ${p.active ? '' : '<span class="dim" style="font-size:14px;font-weight:400">[paused]</span>'}
     </h1>
     <div class="detail-meta">
-      <span>Strategies: ${(p.strategies || []).map(esc).join(', ') || '-'}</span>
+      ${p.config && p.config.copy_coldkey
+        ? `<span>Copying <span class="v-good">${esc(p.config.copy_coldkey.slice(0, 8))}...${esc(p.config.copy_coldkey.slice(-6))}</span> at ${(p.config.copy_scale ?? 0.1)}x</span>`
+        : `<span>Strategies: ${(p.strategies || []).map(esc).join(', ') || '-'}</span>`}
       ${p.wallet_name ? `<span>Wallet: ${esc(p.wallet_name)}${p.hotkey_name ? ' / ' + esc(p.hotkey_name) : ''}</span>` : ''}
       <span>Last cycle ${esc(fmtAge(p.last_cycle_at))}</span>
     </div>

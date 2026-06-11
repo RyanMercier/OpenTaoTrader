@@ -86,6 +86,8 @@ async def create_paper_portfolio(req: PaperPortfolioCreate):
         "max_slippage_pct": req.max_slippage_pct,
         "num_hotkeys": req.num_hotkeys,
         "external_strategy_paths": req.external_strategy_paths,
+        "copy_coldkey": req.copy_coldkey or "",
+        "copy_scale": req.copy_scale,
     }
     try:
         portfolio_id = await _db.create_paper_portfolio(

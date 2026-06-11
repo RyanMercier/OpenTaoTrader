@@ -58,6 +58,7 @@ async def _paper_trader_runner():
 
     # Lazy import: keep the trading package off the import path for
     # instances that just serve the dashboard.
+    from trading.copy_trader import CopyTrader
     from trading.paper_trader import PaperTrader, hydrate_portfolio
     from trading.strategies import load_external_strategies
 
@@ -107,13 +108,23 @@ async def _paper_trader_runner():
             if trader is None:
                 config = _build_trading_config(cfg_dict, row)
                 portfolio = await hydrate_portfolio(database, pid, config)
-                trader = PaperTrader(
-                    portfolio_id=pid,
-                    config=config,
-                    portfolio=portfolio,
-                    api_client=api_client,
-                    database=database,
-                )
+                if config.copy_coldkey:
+                    trader = CopyTrader(
+                        portfolio_id=pid,
+                        config=config,
+                        portfolio=portfolio,
+                        api_client=api_client,
+                        database=database,
+                        last_copied_block=int(row.get("last_copied_block") or 0),
+                    )
+                else:
+                    trader = PaperTrader(
+                        portfolio_id=pid,
+                        config=config,
+                        portfolio=portfolio,
+                        api_client=api_client,
+                        database=database,
+                    )
                 _paper_traders[pid] = trader
 
             try:
@@ -168,6 +179,7 @@ def _build_trading_config(cfg_dict: dict, portfolio_row: dict):
         "reserve_pct", "max_position_pct_of_pool", "max_slippage_pct",
         "num_hotkeys", "external_strategy_paths",
         "paper_poll_interval_seconds",
+        "copy_coldkey", "copy_scale",
     ):
         if attr in cfg_dict and cfg_dict[attr] is not None:
             setattr(config, attr, cfg_dict[attr])

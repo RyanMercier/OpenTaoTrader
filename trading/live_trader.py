@@ -192,12 +192,20 @@ class LiveTrader(PaperTrader):
 
         return trade, {"extrinsic_hash": ext_hash, "executed_block": block}
 
-    async def _execute_sell(self, netuid, snapshot, reason, strategy):
+    async def _execute_sell(self, netuid, snapshot, reason, strategy, fraction: float = 1.0):
         if self._kill_switch_tripped:
             logger.warning(
                 "Live: kill-switch tripped, refusing sell on SN%d", netuid
             )
             return None, {}
+        if fraction < 0.9999:
+            # Live partial exits are not implemented yet; closing the
+            # whole position is the safe direction (never holds more
+            # risk than intended).
+            logger.warning(
+                "Live: partial sell (%.0f%%) not supported, closing all of SN%d",
+                fraction * 100, netuid,
+            )
 
         position = self.portfolio.positions.get(netuid)
         if position is None:

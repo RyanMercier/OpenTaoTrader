@@ -19,6 +19,14 @@ class PaperPortfolioCreate(BaseModel):
     max_slippage_pct: float = Field(default=0.03, gt=0, le=0.5)
     num_hotkeys: int = Field(default=1, ge=1, le=64)
     external_strategy_paths: list[str] = Field(default_factory=list)
+    copy_coldkey: str | None = Field(
+        default=None, min_length=40, max_length=64,
+        description="Mirror this coldkey's on-chain stake events instead of running strategies",
+    )
+    copy_scale: float = Field(
+        default=0.10, gt=0, le=10,
+        description="Mirror size as a multiple of the leader's TAO amount (risk caps still apply)",
+    )
 
 
 class PaperPortfolio(BaseModel):

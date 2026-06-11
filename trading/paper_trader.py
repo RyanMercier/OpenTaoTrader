@@ -228,8 +228,10 @@ class PaperTrader:
         trade = self.portfolio.execute_buy(signal, amount, snapshot, hotkey_id)
         return trade, {}
 
-    async def _execute_sell(self, netuid, snapshot, reason, strategy):
-        trade = self.portfolio.execute_sell(netuid, snapshot, reason, strategy)
+    async def _execute_sell(self, netuid, snapshot, reason, strategy, fraction: float = 1.0):
+        trade = self.portfolio.execute_sell(
+            netuid, snapshot, reason, strategy, fraction=fraction
+        )
         return trade, {}
 
     async def _load_history(self) -> dict[int, list[Snapshot]]:
