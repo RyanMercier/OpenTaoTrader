@@ -153,3 +153,5 @@ __all__ = [
     "RLBTrendStrategy",
     "RLPPOStrategy",
 ]
+from .xsec_regime_momentum import XsecRegimeMomentumStrategy  # noqa: E402,F401
+from .level_flow_absorption import LevelFlowAbsorptionStrategy  # noqa: E402,F401
