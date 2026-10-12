@@ -1,0 +1,6 @@
+# Optional: only needed to train the PPO policy (trading/rl/train_ppo.py)
+# or to run the rlppo strategy. Everything else works without these.
+-r requirements.txt
+gymnasium>=0.29
+stable-baselines3>=2.3
+torch>=2.2

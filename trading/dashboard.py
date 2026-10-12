@@ -304,7 +304,7 @@ def generate_backtest_dashboard(
                 # alpha_in ~= tao_amount / slippage * ..., punt and use
                 # tao_amount / (tao_amount/slip) as a rough relative size.
                 # More honestly: slippage_pct = tao_amount / tao_in for buys
-                # in our no-fee AMM, so tao_in ≈ tao_amount / slippage_pct.
+                # in our no-fee AMM, so tao_in ~ tao_amount / slippage_pct.
                 if t.slippage_pct > 0:
                     pool_pct = t.slippage_pct  # by derivation above
             if pool_pct is not None:

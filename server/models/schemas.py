@@ -27,6 +27,11 @@ class PaperPortfolioCreate(BaseModel):
         default=0.10, gt=0, le=10,
         description="Mirror size as a multiple of the leader's TAO amount (risk caps still apply)",
     )
+    # Per-strategy parameter overrides (e.g. lam_stop_loss_pct, rcb_hold_hours).
+    # Anything here is setattr'd onto the per-portfolio TradingConfig if the
+    # field exists on the dataclass. Unknown keys are silently dropped at
+    # config-build time so a typo can't break the runner.
+    extra_config: dict = Field(default_factory=dict)
 
 
 class PaperPortfolio(BaseModel):
@@ -54,6 +59,13 @@ class PaperPosition(BaseModel):
     tao_invested: float
     strategy: str
     hotkey_id: int
+    # Mark-to-market against the latest pool state, computed via the
+    # constant-product AMM exit formula. None when the live snapshot
+    # isn't available (e.g. seeding still in progress).
+    current_price: float | None = None
+    current_value_tao: float | None = None
+    unrealized_pnl_tao: float | None = None
+    unrealized_pnl_pct: float | None = None
 
 
 class PaperTrade(BaseModel):

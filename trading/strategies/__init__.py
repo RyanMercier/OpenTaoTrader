@@ -118,6 +118,28 @@ from .drain_detector import DrainDetector              # noqa: E402,F401
 from .mean_reversion import MeanReversionStrategy      # noqa: E402,F401
 from .momentum import MomentumStrategy                  # noqa: E402,F401
 from .stake_velocity import StakeVelocityStrategy      # noqa: E402,F401
+from .xstmc import XSTMCStrategy                        # noqa: E402,F401
+from .sfb import StakeFlowBreakoutStrategy              # noqa: E402,F401
+from .eyc import EmissionYieldCarryStrategy             # noqa: E402,F401
+from .pdmr import PoolDepthMeanReversionStrategy        # noqa: E402,F401
+from .xmvb import XMVBStrategy                          # noqa: E402,F401
+from .lam import LiquidityAdjustedMomentumStrategy      # noqa: E402,F401
+from .rcb import RangeCompressionBreakoutStrategy       # noqa: E402,F401
+from .pmr import PairMeanReversionStrategy              # noqa: E402,F401
+from .wsi import WhaleStakeInflowStrategy               # noqa: E402,F401
+from .rlb import RLBTrendStrategy                       # noqa: E402,F401
+
+# The PPO wrapper shares feature definitions with the gymnasium training
+# env, so it needs the optional RL dependencies (requirements-rl.txt).
+# Without them it simply isn't registered; every other strategy works.
+try:
+    from .rl_ppo import RLPPOStrategy                   # noqa: E402,F401
+except ImportError as _rl_err:
+    RLPPOStrategy = None
+    logger.info(
+        "rlppo strategy unavailable (%s); pip install -r requirements-rl.txt to enable",
+        _rl_err,
+    )
 
 __all__ = [
     "Strategy",
@@ -130,4 +152,15 @@ __all__ = [
     "MeanReversionStrategy",
     "MomentumStrategy",
     "StakeVelocityStrategy",
+    "XSTMCStrategy",
+    "StakeFlowBreakoutStrategy",
+    "EmissionYieldCarryStrategy",
+    "PoolDepthMeanReversionStrategy",
+    "XMVBStrategy",
+    "LiquidityAdjustedMomentumStrategy",
+    "RangeCompressionBreakoutStrategy",
+    "PairMeanReversionStrategy",
+    "WhaleStakeInflowStrategy",
+    "RLBTrendStrategy",
+    "RLPPOStrategy",
 ]
